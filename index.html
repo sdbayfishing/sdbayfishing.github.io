@@ -234,7 +234,8 @@
         </div>
         <output id="time-now" for="time">Now</output>
       </div>
-      <div class="ledger">
+      <button type="button" id="spots-tab" aria-controls="ledger" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM15 15l6 6"/></svg><span>Find a spot</span><svg class="fold-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8 8 8-8"/></svg></button>
+      <div class="ledger" id="ledger">
         <label for="launch">Starting from</label>
         <select id="launch" autocomplete="off"></select>
         <div id="spot-card" aria-live="polite"></div>

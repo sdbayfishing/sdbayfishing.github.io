@@ -298,13 +298,34 @@ function drawSpots() {
   drawCard();
   course.setLatLngs(chosen && chosen !== launch ? [launch.at, chosen.at] : []);
   $("export").hidden = !mine.length;
+  labelTab();
 }
 
+// In full screen on a phone the spots fold away behind a tab, so the map gets the room.
+const spotsOpen = () => $("chart-table").classList.contains("spots-open");
+function labelTab() {
+  $("spots-tab").querySelector("span").textContent = spotsOpen() ? "Back to the map" : draft ? "Your new mark" : chosen ? chosen.name : "Find a spot";
+}
+function openSpots(open) {
+  $("chart-table").classList.toggle("spots-open", open);
+  $("spots-tab").setAttribute("aria-expanded", String(open));
+  labelTab();
+  if (!document.fullscreenElement) return;
+  sea.invalidateSize({ animate: false });
+  if (!open) return;
+  $("ledger").scrollTop = 0;
+  showRun(false);
+}
+$("spots-tab").onclick = () => openSpots(!spotsOpen());
+
+// Show the whole run from where you start, not just the far end.
+function showRun(animate) {
+  if (chosen && chosen !== launch) sea.fitBounds(L.latLngBounds([launch.at, chosen.at]).pad(0.25), { maxZoom: 13, animate });
+}
 function choose(spot) {
   cancelDraft();
   chosen = spot;
-  // Show the whole run from where you start, not just the far end.
-  if (spot && spot !== launch) sea.fitBounds(L.latLngBounds([launch.at, spot.at]).pad(0.25), { maxZoom: 13, animate: !REDUCED });
+  showRun(!REDUCED);
   drawSpots();
 }
 
@@ -338,6 +359,7 @@ $("spot-card").addEventListener("submit", (event) => {
   const spot = { name, type: "mine", at: [Number(p.lat.toFixed(6)), Number(p.lng.toFixed(6))] };
   mine.unshift(spot);
   const saved = saveMine();
+  openSpots(!saved);
   choose(spot);
   if (!saved) $("spot-card").insertAdjacentHTML("beforeend", `<p class="caution">This browser won't store marks, so it will be gone when you close the page.</p>`);
 });
@@ -352,7 +374,9 @@ $("spot-card").addEventListener("click", async (event) => {
 });
 $("spot-list").addEventListener("click", (event) => {
   const button = event.target.closest("[data-spot]");
-  if (button) choose(allSpots()[button.dataset.spot]);
+  if (!button) return;
+  openSpots(false);
+  choose(allSpots()[button.dataset.spot]);
 });
 $("spot-search").oninput = drawList;
 $("drop").onclick = startDraft;
@@ -404,6 +428,7 @@ function locate(button) {
     drawSpots();
   }, () => { button.disabled = false; note.textContent = "Couldn't get your location. Check that location is allowed for this page."; }, { timeout: 15000 });
 }
+let roomTop = null; // Where the chart sat on the screen before it went full screen
 const Tools = L.Control.extend({
   options: { position: "topright" },
   onAdd() {
@@ -416,13 +441,24 @@ const Tools = L.Control.extend({
       b.onclick = () => act(b);
     };
     add("Find me", "M12 2v5M12 17v5M2 12h5M17 12h5M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z", locate);
-    if (document.fullscreenEnabled) add("Full screen", "M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6", () => (document.fullscreenElement ? document.exitFullscreen() : $("chart-table").requestFullscreen()));
+    if (document.fullscreenEnabled) add("Full screen", "M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6", () => {
+      if (document.fullscreenElement) return document.exitFullscreen();
+      roomTop = $("chart-table").getBoundingClientRect().top;
+      $("chart-table").requestFullscreen();
+    });
     add("Back to the bay", "M3 12L12 4l9 8M6 10v10h12V10", () => sea.setView([32.69, -117.2], 11));
     return box;
   },
 });
 new Tools().addTo(sea);
-document.addEventListener("fullscreenchange", () => setTimeout(() => sea.invalidateSize(), 100));
+document.addEventListener("fullscreenchange", () => {
+  openSpots(false);
+  setTimeout(() => {
+    sea.invalidateSize();
+    // Come back to the same place on the page, even if things above have moved meanwhile
+    if (!document.fullscreenElement && roomTop !== null) scrollBy({ top: $("chart-table").getBoundingClientRect().top - roomTop, behavior: "instant" });
+  }, 100);
+});
 
 $("layer").onchange = (event) => setWeather(event.target.value);
 let shownBefore = null; // Depths are easiest to read with no weather on top, so it steps aside and comes back after

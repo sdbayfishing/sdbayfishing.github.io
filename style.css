@@ -780,6 +780,35 @@ footer::before { content: ""; position: absolute; z-index: -4; inset: -13rem 0 a
 .corner { position: absolute; z-index: 2; width: 6.5rem; margin: -2.6rem; pointer-events: none; transform: rotate(var(--turn, 0deg)); transition: transform .3s linear; filter: drop-shadow(0 0 4px var(--ink)); }
 .corner:nth-child(1) { left: 0; top: 0; } .corner:nth-child(2) { right: 0; top: 0; } .corner:nth-child(3) { left: 0; bottom: 0; } .corner:nth-child(4) { right: 0; bottom: 0; }
 #chart-table:fullscreen .corner { margin: 0; width: 4rem; }
+/* Full screen on a phone or a tall screen: the map gets the room, and the spots wait behind a tab */
+#spots-tab { display: none; }
+@media (max-width: 1179px) {
+  #chart-table:fullscreen { margin: 0; padding: 14px; height: 100%; background-size: auto 13px, auto 13px, 13px auto, 13px auto, auto; grid-template: "tab" auto "spots" auto "map" minmax(0, 1fr) "time" auto / minmax(0, 1fr); }
+  #chart-table:fullscreen .corner { width: 2.7rem; }
+  #chart-table:fullscreen .frame { grid-area: map; padding: 8px; }
+  #chart-table:fullscreen .timeline { grid-area: time; border: 0; padding: .6rem 1rem .4rem; }
+  #chart-table:fullscreen .ledger { grid-area: spots; display: none; border: 0; padding: .8rem 1.2rem; max-height: 48vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--dim) var(--ink); }
+  #chart-table:fullscreen .ledger > :is(label[for="spot-search"], #spot-search, #spot-list) { order: 1; }
+  #chart-table:fullscreen .ledger > .actions { margin: 0 0 .8rem; }
+  #chart-table:fullscreen #spot-list { flex: none; overflow: visible; }
+  #chart-table:fullscreen #spots-tab { grid-area: tab; display: flex; align-items: center; gap: .6rem; min-width: 0; min-height: 3rem; margin: 0; padding: .3rem 2.4rem; background: #d9caa3; color: #1b1812; }
+  #spots-tab span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  #spots-tab svg { width: 1.3rem; height: 1.3rem; flex: none; }
+  #spots-tab path { fill: none; stroke: currentColor; stroke-width: 2.6; }
+  .spots-open .fold-mark { transform: rotate(180deg); }
+  .spots-open #spots-tab > :first-child { display: none; }
+  #chart-table.spots-open:fullscreen .ledger { display: flex; }
+  #chart-table.spots-open:fullscreen .timeline { display: none; }
+}
+/* A phone on its side: the tab sits beside the timeline, and the spots open at the right */
+@media (max-width: 1179px) and (max-height: 520px) {
+  #chart-table:fullscreen { grid-template: "map map" minmax(0, 1fr) "time tab" auto / minmax(0, 1fr) 13rem; }
+  #chart-table.spots-open:fullscreen { grid-template: "map spots" minmax(0, 1fr) "time tab" auto / minmax(0, 1fr) 18rem; }
+  #chart-table:fullscreen .ledger { max-height: none; min-height: 0; }
+  #chart-table:fullscreen .timeline, #chart-table.spots-open:fullscreen .timeline { display: flex; flex-wrap: nowrap; gap: 1rem; }
+  #chart-table:fullscreen .time-track { order: 0; flex: 1; }
+  #chart-table:fullscreen #spots-tab { align-self: center; padding: .3rem 1.2rem; }
+}
 .beast { opacity: .94; pointer-events: none; animation: beast-rise 1.4s ease-out backwards; }
 .beast img { display: block; width: 100%; animation: bob-beast var(--beat) ease-in-out infinite; }
 @keyframes beast-rise { from { opacity: 0; } }
