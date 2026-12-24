@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dead Reckoning: sailing and fishing on San Diego Bay</title>
+<meta name="description" content="Tides, wind and warnings for San Diego Bay, with a simple call on whether to sail or fish.">
+<meta name="theme-color" content="#0a0b0b">
+<link rel="icon" href="art/emblem.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@400;600&family=Grenze+Gotisch:wght@500;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="icon-high" viewBox="0 0 64 64">
+    <path fill="currentColor" d="M32 21C27 9 15 5 3 8c3 13 12 20 23 21 1 8-1 14-6 20h24c-5-6-7-12-6-20 11-1 20-8 23-21C49 5 37 9 32 21Z"/>
+    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M3 54q7-6 14.5 0t14.5 0 14.5 0 14.5 0M13 61q5-4 9.5 0t9.5 0 9.5 0 9.5 0"/>
+  </symbol>
+  <symbol id="icon-low" viewBox="0 0 64 64">
+    <circle cx="32" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="4"/>
+    <path fill="currentColor" d="M29 15h6v5h13v6H35v26c8-1 14-6 16-12l-5 1 9-13 6 15-5-2c-3 11-13 19-24 21C21 60 11 52 8 41l-5 2 6-15 9 13-5-1c2 6 8 11 16 12V26H16v-6h13Z"/>
+  </symbol>
+  <symbol id="icon-flag" viewBox="0 0 64 64">
+    <path fill="currentColor" d="M10 3h5v58h-5zM18 6l42 15-42 15z"/>
+  </symbol>
+  <symbol id="icon-sail" viewBox="0 0 120 100">
+    <path fill="currentColor" d="M56 6C46 36 34 56 20 70l36 2ZM12 77c22 5 62 5 92-2-3 11-10 17-18 21H34C23 92 16 86 12 77Z"/>
+    <path fill="#b3321f" d="M61 2c17 22 26 46 28 68l-28 2Z"/>
+  </symbol>
+  <symbol id="icon-fish" viewBox="0 0 150 100">
+    <path fill="currentColor" fill-rule="evenodd" d="M46 26C26 28 12 40 4 55l14 4-9 7c9 9 22 15 37 16 6-18 6-38 0-56ZM29 42a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
+    <path fill="currentColor" d="M50 51l68-1 26-24c-5 17-5 33 0 50L118 57l-68 1Z"/>
+    <path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M62 30q8 24 0 49M76 33q7 21 0 43M90 37q6 17 0 35M103 41q5 13 0 26"/>
+    <path fill="none" stroke="#b3321f" stroke-width="4" stroke-linecap="round" d="M13 2v50c0 14-12 12-11 2l6 3"/>
+  </symbol>
+  <symbol id="icon-wheel" viewBox="0 0 64 64"><path fill="none" stroke="currentColor" stroke-width="5" d="M32 14a18 18 0 1 0 .1 0z"/><path stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M32 3v58M3 32h58M11.5 11.5l41 41M52.5 11.5l-41 41"/></symbol>
+  <symbol id="icon-hook" viewBox="0 0 64 64"><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M40 14v30c0 18-26 18-26 0v-6M14 38l-6 9M14 38l9 6"/><circle cx="40" cy="9" r="5" fill="none" stroke="currentColor" stroke-width="4"/></symbol>
+  <symbol id="icon-sleep" viewBox="0 0 64 64"><path fill="currentColor" d="M40 4A29 29 0 1 0 60 41 24 24 0 0 1 40 4Z"/><path fill="none" stroke="#0a0b0b" stroke-width="3.4" stroke-linecap="round" d="M14 33q5 5 11 1M27 47q4 3 9 0"/><path fill="currentColor" d="M44 14h13v4l-7 8h7v4H43v-4l7-8h-6z"/></symbol>
+  <symbol id="icon-sun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="14" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M32 4v7M32 53v7M4 32h7M53 32h7M12.200 12.200l5 5M46.800 46.800l5 5M12.200 51.800l5-5M46.800 17.200l5-5"/></symbol>
+  <symbol id="mark-fine" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="currentColor"/><path fill="#f3ead0" d="M17 12h4v13h2.5V12h4v13H30V12h4v16q0 6-5 8v17q0 3-3.5 3T22 53V36q-5-2-5-8ZM40 12q10 3 9 22h-3v19q0 3-3 3t-3-3Z"/></symbol>
+  <symbol id="mark-careful" viewBox="0 0 64 64"><path fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round" d="M32 6L60 56H4Z"/><path fill="#f3ead0" d="M27.5 20h9l-2 20h-5ZM32 43.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z"/></symbol>
+  <symbol id="mark-catch" viewBox="0 0 64 64"><path fill="currentColor" d="M20 2h24l18 18v24L44 62H20L2 44V20Z"/><path fill="none" stroke="#f3ead0" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" d="M39 19v20c0 13-20 13-20 1v-5M19 34l-6 7M19 34l7 5"/><circle cx="39" cy="14" r="4" fill="none" stroke="#f3ead0" stroke-width="4"/><path stroke="#f3ead0" stroke-width="5" stroke-linecap="round" d="M47 40l7 7M54 40l-7 7"/></symbol>
+  <symbol id="mark-unlisted" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27.5" fill="#eadfbd" stroke="currentColor" stroke-width="5" stroke-dasharray="11 6.3"/><path fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" d="M23 25c0-13 19-13 19 0 0 8-10 7-10 15"/><circle cx="32" cy="48.5" r="4" fill="currentColor"/></symbol>
+  <symbol id="mark-protected" viewBox="0 0 64 64"><path fill="currentColor" d="M32 2l26 8v20c0 16-10 26-26 32C16 56 6 46 6 30V10Z"/><path fill="none" stroke="#f3ead0" stroke-width="5.2" stroke-linecap="round" d="M23.5 33V20M30 31V15.5M36.5 31V17M43 34V22"/><path fill="#f3ead0" d="M20.9 31h24.7v7c0 8-5 12-11.5 12-6 0-9-3-12-8l-6-9c-1.5-3 2-5 4.5-2Z"/></symbol>
+  <symbol id="smoke-puff" viewBox="-52 -44 104 88"><path d="M-34 26C-52 24-50 0-36 0C-42-20-18-32-8-20C0-40 30-36 28-14C48-18 52 12 36 16C36 34 12 36 6 26C-4 38-28 40-34 26Z"/><path fill="none" d="M-20 8C-24-6-6-12-2-2C0 6-10 8-10 1M12 6C10-8 26-8 26 2C26 8 18 8 18 3"/></symbol>
+  <symbol id="spot-launch" viewBox="0 0 64 64"><path fill="currentColor" d="M6 30h38l-7 14H14zM24 8l14 18H24zM4 56l56-16v7L4 63z"/></symbol>
+  <symbol id="spot-pier" viewBox="0 0 64 64"><path fill="currentColor" d="M2 20h60v8H2zM8 28h6v24H8zM29 28h6v24h-6zM50 28h6v24h-6zM14 30l15 16v6L14 36zM35 30l15 16v6L35 36z"/></symbol>
+  <symbol id="spot-light" viewBox="0 0 64 64"><path fill="currentColor" d="M25 6h14l3 8H22zM25 17h14v7H25zM24 27h16l6 33H18zM2 10l17 7-17 7zM62 10l-17 7 17 7z"/></symbol>
+  <symbol id="spot-wreck" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M32 4c17 0 26 11 26 24 0 9-4 14-10 17v13H16V45C10 42 6 37 6 28 6 15 15 4 32 4ZM21 24a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm22 0a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM32 38l-4 8h8zM25 50v8h3v-8zm11 0v8h3v-8z"/></symbol>
+  <symbol id="spot-reef" viewBox="0 0 64 64"><path fill="currentColor" d="M12 5l20 20L52 5l7 7-20 20 20 20-7 7-20-20-20 20-7-7 20-20L5 12z"/></symbol>
+  <symbol id="spot-bank" viewBox="0 0 64 64"><path fill="currentColor" d="M4 56C16 52 20 22 32 22s16 30 28 34z"/><path fill="none" stroke="currentColor" stroke-width="5" d="M4 12q7-7 14 0t14 0 14 0 14 0"/></symbol>
+  <symbol id="spot-buoy" viewBox="0 0 64 64"><path fill="currentColor" d="M28 3h8v10h-8zM22 15h20l7 27H15zM8 45h48l-7 13H15z"/></symbol>
+  <symbol id="spot-mine" viewBox="0 0 64 64"><path fill="currentColor" d="M32 3l8 21h22L44 37l7 23-19-14-19 14 7-23L2 24h22z"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="rough" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+  <filter id="worn" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
+  <pattern id="land-cut" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#26241e"/><path d="M0 0V9" stroke="#4a463a" stroke-width="2.5"/></pattern>
+  <pattern id="closed-cut" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V8" stroke="#e0634b" stroke-width="3"/></pattern>
+  <pattern id="limited-cut" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V12" stroke="#e0634b" stroke-width="1.5"/></pattern>
+</defs></svg>
+
+<div id="topside">
+<div class="mast"><aside id="tower">
+  <div class="lantern" aria-hidden="true">
+    <img class="ray" src="art/beam.webp" alt=""><img class="ray" src="art/beam.webp" alt=""><img class="ray near" src="art/beam.webp" alt=""><img class="ray near" src="art/beam.webp" alt="">
+    <svg viewBox="0 0 240 232"><circle class="halo" cx="120" cy="118" r="50"/><path class="glass" d="M63 86Q120 96 177 86V152Q120 164 63 152Z"/><g id="lamp"><ellipse class="lens" cx="120" cy="120" rx="19" ry="27"/><g id="ribs"></g><path class="cut-line" d="M107 101q13 5 26 0M102 111q18 6 36 0M101 121q19 6 38 0M102 131q18 6 36 0M108 140q12 4 24 0"/></g></svg>
+    <img class="house" src="art/lighthouse-top.svg" alt="">
+    <svg id="flare" viewBox="-50 -50 100 100"><circle r="46"/><path d="M0 -50L3.5 -5L26 -26L5 -3.5L50 0L5 3.5L26 26L3.5 5L0 50L-3.5 5L-26 26L-5 3.5L-50 0L-5 -3.5L-26 -26L-3.5 -5Z"/></svg>
+  </div>
+  <nav id="menu" aria-label="Sections">
+    <img class="shaft" src="art/lighthouse-tower.svg" alt="">
+    <a href="#top" title="The call" style="--i:0"><svg aria-hidden="true"><use href="#icon-sail"/></svg><span>The call</span></a>
+    <a href="#hours" title="By the hour" style="--i:1"><svg aria-hidden="true"><use href="#icon-high"/></svg><span>By the hour</span></a>
+    <a href="#report-section" title="Fishing report" style="--i:2"><svg aria-hidden="true"><use href="#icon-fish"/></svg><span>Fishing report</span></a>
+    <a href="#room" title="Chart Room" style="--i:3"><svg aria-hidden="true"><use href="#spot-light"/></svg><span>Chart Room</span></a>
+    <a href="#now-section" title="Conditions" style="--i:4"><svg aria-hidden="true"><use href="#icon-wheel"/></svg><span>Conditions</span></a>
+    <a href="#days" title="Tides" style="--i:5"><svg aria-hidden="true"><use href="#icon-low"/></svg><span>Tides</span></a>
+    <a href="#week-section" title="Seven days" style="--i:6"><svg aria-hidden="true"><use href="#spot-mine"/></svg><span>Seven days</span></a>
+    <a href="#fish-section" title="Fish" style="--i:7"><svg aria-hidden="true"><use href="#icon-hook"/></svg><span>Fish</span></a>
+  </nav>
+  <img class="footing" src="art/lighthouse-base.svg" alt="">
+  <button type="button" id="fold" aria-controls="menu" aria-expanded="true" aria-label="Fold the lighthouse menu" title="Fold the menu">
+    <span class="doorway"><img src="art/door.svg" alt=""></span>
+    <svg class="keeper" viewBox="0 0 100 180" aria-hidden="true">
+      <g class="smoke"><circle cx="83" cy="56" r="4"/><circle cx="83" cy="56" r="4"/><circle cx="83" cy="56" r="4"/></g>
+      <g class="keeper-body" stroke="#0a0b0b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#17160f" d="M28 142H47V176H18Q17 166 28 164ZM53 142H72V164Q85 166 84 176H53Z"/>
+        <path fill="#75683c" d="M27 78Q50 66 73 78L85 146Q50 157 15 146Z"/>
+        <path fill="none" stroke="#e6dcc3" stroke-width="4" d="M34 98L27 140"/><path fill="none" stroke="#a59659" stroke-width="3.5" d="M43 104L39 142"/>
+        <path fill="none" stroke-width="4" d="M53 90V150"/><path fill="none" stroke="#e6dcc3" stroke-width="5" d="M61 104v.1M62 120v.1M63 136v.1"/>
+        <path fill="#75683c" d="M70 78Q89 92 87 124H72L67 100Z"/><path fill="none" stroke="#a59659" stroke-width="3.5" d="M77 93Q81 104 80 116"/>
+        <g class="arm"><path fill="#75683c" d="M31 78Q12 92 12 123L27 125L35 100Z"/><path fill="none" stroke="#e6dcc3" stroke-width="4" d="M24 92Q19 103 19 115"/><path fill="#d8ccb0" stroke-width="4" d="M12 124H28Q29 139 20 139Q11 139 12 124Z"/></g>
+        <path fill="#c9bc9d" stroke-width="3" d="M30 32H70V66H30Z"/>
+        <path fill="#f4ecd8" stroke-width="3" d="M28 46C22 70 28 90 38 97L42 94L46 104L51 98L56 104L60 94L64 96C73 88 78 70 72 46Q70 62 62 66Q50 60 38 66Q30 62 28 46Z"/>
+        <path fill="none" stroke="#8b8574" stroke-width="3" d="M35 72Q36 82 41 89M45 78Q45 88 48 95M56 78Q56 88 53 95M65 72Q64 82 60 89"/>
+        <path fill="#f4ecd8" stroke-width="2.5" d="M50 63Q40 60 33 71Q43 76 50 69Q57 76 67 71Q60 60 50 63Z"/>
+        <path fill="#a8997a" stroke-width="2.5" d="M45 52Q43 63 50 63Q57 63 55 52"/>
+        <path class="open" fill="none" stroke-width="4.5" d="M40 52v.1M60 52v.1"/><path class="shut-eyes" fill="none" stroke-width="2.6" d="M36 51.500q4 3.500 8 0M56 51.500q4 3.500 8 0"/><path fill="none" stroke="#f4ecd8" stroke-width="3.5" d="M34 46L43 45M57 45L66 46"/>
+        <path fill="#17160f" stroke="#17160f" stroke-width="3" d="M60 71L77 74V63H89V75Q87 82 80 82L60 76Z"/><path fill="none" stroke="#e6dcc3" stroke-width="2.5" d="M79 63H87"/>
+        <path fill="#a08e50" d="M27 36C24 10 40 3 50 3S76 10 73 36Q50 28 27 36Z"/>
+        <path fill="none" stroke="#f4ecd8" stroke-width="4" d="M39 12Q34 20 35 28"/><path fill="none" stroke-width="3.5" d="M60 8Q65 18 64 28"/>
+        <path fill="#b9a55f" d="M6 49Q17 27 50 26T94 49Q73 38 50 39T6 49Z"/><path fill="none" stroke="#f4ecd8" stroke-width="3" d="M20 38Q29 32 42 31"/>
+      </g>
+    </svg>
+    <b class="zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></b>
+  </button>
+</aside><div class="lap" aria-hidden="true"><i></i></div></div>
+<div id="grain" aria-hidden="true"></div>
+
+<div id="alerts"></div>
+<main>
+  <header>
+    <button type="button" id="emblem" aria-label="Skull moon rising from the sea behind a red-sailed sloop. Press to set it moving.">
+      <span class="port">
+        <img src="art/emblem-rays.svg" alt="">
+        <span class="skull"><img src="art/emblem-skull.svg" alt=""><img class="eye" src="art/emblem-star.svg" alt=""></span>
+        <img class="swell" src="art/emblem-swell-1.svg" alt=""><img class="boat" src="art/sloop.svg" alt="">
+        <img class="swell" src="art/emblem-swell-2.svg" alt=""><img class="swell" src="art/emblem-swell-3.svg" alt="">
+      </span>
+      <img class="rope" src="art/emblem-rope.svg" alt="">
+    </button>
+    <div class="helm">
+      <h1>Dead Reckoning</h1>
+      <p class="place">Sailing and fishing on San Diego Bay</p>
+      <div class="now-row">
+        <div id="now" aria-live="polite"><p class="loading">Reading the water&hellip;</p></div>
+        <button type="button" id="bedtime" aria-pressed="false"><svg aria-hidden="true"><use href="#icon-sleep"/></svg><span>The fishes are sleeping</span></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="calls" id="top">
+    <img class="print tall wide-only print-storm left" src="art/storm.webp" alt="" width="720" height="950" loading="lazy">
+    <section class="call">
+      <svg class="crest" aria-hidden="true"><use href="#icon-sail"/></svg>
+      <h2>Sail</h2>
+      <div id="sail" aria-live="polite"></div>
+      <div class="live"><p id="sail-now"></p>
+        <div class="scene" id="sail-scene" aria-hidden="true">
+          <img class="sky" src="art/sun.svg" alt=""><img class="bridge" src="art/bridge.svg" alt=""><i class="gusts"></i>
+          <i class="far"></i><span class="hull"><img src="art/sloop.svg" alt=""></span><i class="near"></i>
+        </div>
+      </div>
+    </section>
+    <section class="call">
+      <svg class="crest" aria-hidden="true"><use href="#icon-fish"/></svg>
+      <h2>Fish</h2>
+      <fieldset>
+        <legend>Fishing from</legend>
+        <label><input type="radio" name="from" value="shore"><span>Shore or pier</span></label>
+        <label><input type="radio" name="from" value="boat"><span>Boat or kayak</span></label>
+      </fieldset>
+      <div id="fishing" aria-live="polite"></div>
+      <div class="live"><p id="fish-now"></p>
+        <div class="scene" id="fish-scene" aria-hidden="true">
+          <i class="deep"></i><i class="grass"></i><div id="shoal"></div>
+          <img class="kayak" src="art/kayak.svg" alt=""><i class="far"></i><img class="pier" src="art/pier.svg" alt="">
+          <span class="cast"><i class="line"></i><span class="float"><img class="bait" src="art/bait.svg" alt=""><img src="art/bobber.svg" alt=""></span></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section id="hours" class="roped">
+    <img class="print print-ship right" src="art/ship.webp" alt="" loading="lazy">
+    <h2>Today by the hour</h2>
+    <div id="chart" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="0" aria-valuemax="1439" aria-valuenow="0"></div>
+    <p id="readout"></p>
+    <ul class="key" aria-label="What the chart shows">
+      <li><svg viewBox="0 0 40 24"><rect class="slot-2" x="1" y="1" width="38" height="22"/></svg><b>Go</b> Good conditions</li>
+      <li><svg viewBox="0 0 40 24"><defs><pattern id="maybe-key" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M1.5 0V6" class="maybe-cut"/></pattern></defs><rect class="slot-1" style="fill:url(#maybe-key)" x="1" y="1" width="38" height="22"/></svg><b>Maybe</b> Doable, with a catch</li>
+      <li><svg viewBox="0 0 40 24"><rect class="slot-0" x="1" y="1" width="38" height="22"/><path class="cross" d="M10 6l20 12m0-12L10 18"/></svg><b>Stay home</b> Unsafe wind or weather</li>
+      <li><svg viewBox="0 0 40 24"><rect class="slot-2 gone" x="1" y="1" width="38" height="22"/></svg><b>Faded</b> Already gone by</li>
+      <li><svg viewBox="0 0 40 24"><defs><linearGradient id="fade-key"><stop class="day-stop" offset=".3"/><stop class="gold-stop" offset=".42"/><stop class="red-stop" offset=".52"/><stop class="ember-stop" offset=".64"/><stop class="night-stop" offset=".78"/></linearGradient></defs><rect fill="url(#fade-key)" width="40" height="24"/><circle class="star" cx="34" cy="17" r="1.4"/><circle class="star" cx="36" cy="6" r="1.1"/><path class="frame-line" d="M0 0H40V24H0Z"/></svg><b>Light and dark</b> Day and night</li>
+      <li><svg viewBox="0 0 40 24"><rect class="night" width="40" height="24"/><rect class="day" width="22" height="24"/><image href="art/sun-day.svg" x="0" y="1" width="22" height="22"/><image href="art/moon.svg" x="20" y="2" width="20" height="20"/><path class="frame-line" d="M0 0H40V24H0Z"/></svg><b>Sun and moon</b> Dimmed when they're down</li>
+    </ul>
+  </section>
+
+  <section id="report-section">
+    <img class="print tall wide-only print-serpents left" src="art/serpents.webp" alt="" width="720" height="978" loading="lazy">
+    <img class="print print-octopus" src="art/octopus.webp" alt="" loading="lazy">
+    <h2>Fishing report</h2>
+    <div id="report"></div>
+  </section>
+
+  <section id="room" class="roped" data-weather="wind">
+    <canvas class="critter crab" aria-hidden="true"></canvas>
+    <img class="print tall wide-only print-ice right" src="art/ice.webp" alt="" width="720" height="963" loading="lazy">
+    <h2 class="ribbon"><span>The Chart Room</span></h2>
+    <div class="room-controls">
+      <label>Show <select id="layer" autocomplete="off">
+        <option value="wind" selected>Wind</option><option value="gust">Gusts</option><option value="waves">Waves</option>
+        <option value="current">Ocean current</option><option value="seatemp">Sea temperature</option><option value="radar">Rain radar</option>
+        <option value="rain">Rain forecast</option><option value="temp">Air temperature</option><option value="cloud">Clouds</option><option value="pressure">Pressure</option><option value="none">Just the map</option>
+      </select></label>
+      <label>Map <select id="style" autocomplete="off">
+        <option value="harbor" selected>Roads and detail</option><option value="drawn">Old sea chart</option><option value="depths">Water depth</option>
+      </select></label>
+      <label class="tick"><input type="checkbox" id="areas" checked autocomplete="off"> Protected areas</label>
+      <label class="tick"><input type="checkbox" id="beasts" checked autocomplete="off"> Ships and creatures</label>
+      <div id="legend" aria-hidden="true"></div>
+    </div>
+    <div class="room-grid" id="chart-table">
+      <img class="corner" src="art/wheel.svg" alt=""><img class="corner" src="art/wheel.svg" alt=""><img class="corner" src="art/wheel.svg" alt=""><img class="corner" src="art/wheel.svg" alt="">
+      <div class="frame">
+        <div id="sea-chart"></div>
+        <div class="sweep" aria-hidden="true"></div>
+        <svg class="chart-rose" viewBox="-60 -60 120 120" aria-hidden="true"><circle r="43"/><path class="light" d="M0 0V-52L9-9ZM0 0H52L9 9ZM0 0V52L-9 9ZM0 0H-52L-9-9Z"/><path class="dark" d="M0 0V-52L-9-9ZM0 0H52L9-9ZM0 0V52L9 9ZM0 0H-52L-9 9Z"/></svg>
+      </div>
+      <div class="timeline">
+        <button type="button" id="play"><img src="art/wheel.svg" alt=""><span>Play</span></button>
+        <div class="time-track">
+          <div id="time-marks" aria-hidden="true"></div>
+          <input type="range" id="time" min="0" max="119" value="0" step="1" aria-label="Forecast time" autocomplete="off">
+        </div>
+        <output id="time-now" for="time">Now</output>
+      </div>
+      <div class="ledger">
+        <label for="launch">Starting from</label>
+        <select id="launch" autocomplete="off"></select>
+        <div id="spot-card" aria-live="polite"></div>
+        <label for="spot-search">Find a spot</label>
+        <input id="spot-search" type="search" placeholder="Reef, pier, Yukon" autocomplete="off">
+        <ul id="spot-list"></ul>
+        <p class="actions"><button type="button" id="drop">Drop a mark</button><button type="button" class="quiet" id="export" hidden>Download my marks</button></p>
+      </div>
+    </div>
+    <p class="chart-status"><span id="chart-note"></span></p>
+    <p class="aside">The Sail and Fish bars on the timeline mark hours rated Go. Spot positions are approximate. Red hatching marks protected areas: dense is no fishing, open is restricted. Your own marks stay in this browser and are never uploaded.</p>
+  </section>
+
+  <section id="now-section">
+    <h2>Conditions now</h2>
+    <img class="print tall wide-only print-lookout left" src="art/lookout.webp" alt="" width="720" height="953" loading="lazy">
+    <div id="gauges"></div>
+  </section>
+
+  <div class="tide-days roped">
+    <canvas class="critter seahorse" aria-hidden="true"></canvas>
+    <img class="print tall wide-only print-albatross right" src="art/albatross.webp" alt="" width="720" height="943" loading="lazy">
+    <div id="days"></div>
+  </div>
+
+  <section id="week-section" class="roped">
+    <canvas class="critter whale" aria-hidden="true"></canvas>
+    <img class="print tall wide-only print-moonlit left" src="art/moonlit.webp" alt="" width="720" height="923" loading="lazy">
+    <h2>Next seven days</h2>
+    <div id="week"></div>
+    <p class="aside">Times are the best stretch each day. The further out, the less the wind forecast can be trusted.</p>
+  </section>
+
+  <section id="fish-section" class="roped">
+    <canvas class="critter flyingfish" aria-hidden="true"></canvas>
+    <img class="print tall wide-only print-harbor right" src="art/harbor.webp" alt="" width="720" height="947" loading="lazy">
+    <img class="print tall wide-only print-crew left" src="art/crew.webp" alt="" width="720" height="944" style="--down:1" loading="lazy">
+    <img class="print tall wide-only print-rigging right" src="art/rigging.webp" alt="" width="720" height="939" style="--down:2" loading="lazy">
+    <img class="print tall wide-only print-wreck left" src="art/wreck.webp" alt="" width="720" height="947" style="--down:3" loading="lazy">
+    <img class="print tall wide-only print-whirlpool right" src="art/whirlpool.webp" alt="" width="720" height="935" style="--down:4" loading="lazy">
+    <img class="print tall wide-only print-fathoms left" src="art/fathoms.webp" alt="" width="720" height="961" style="--down:5" loading="lazy">
+    <h2 id="fish-heading">What&rsquo;s likely in the bay</h2>
+    <div id="plate">
+      <div class="sea" aria-hidden="true">
+        <img class="kelp" src="art/sea/kelp.webp" alt="" loading="lazy">
+        <img class="giantkelp" src="art/sea/giantkelp.webp" alt="" loading="lazy">
+        <img class="rose" src="art/sea/rose.svg" alt="" loading="lazy">
+        <div class="floor"><img src="art/sea/floor.webp" alt="" loading="lazy"></div>
+      </div>
+      <div class="waters" role="group" aria-label="Which water?"><button type="button" data-water="bay" aria-pressed="true">The bay</button><button type="button" data-water="coast" aria-pressed="false">The coast</button><button type="button" data-water="fresh" aria-pressed="false">Lakes and rivers</button></div>
+      <div class="plate-head">
+        <div class="finder"><label for="seek-fish">Search</label>
+          <input id="seek-fish" type="text" role="combobox" autocomplete="off" spellcheck="false" placeholder="A name or a bait" aria-expanded="false" aria-controls="found-fish" aria-autocomplete="list">
+          <ul id="found-fish" role="listbox" aria-label="Matching fish" hidden></ul></div>
+        <div class="plate-title"><p id="plate-title">Fishes of San Diego Bay</p><p id="plate-number"></p></div>
+        <div class="finder"><label for="find-fish">Look one up</label> <select id="find-fish"></select></div>
+      </div>
+      <div id="plate-months" role="group" aria-label="Month"></div>
+      <article id="closeup">
+        <div class="tank"><canvas aria-hidden="true"></canvas><b class="zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></b></div>
+        <div id="closeup-notes"></div>
+        <div class="flip"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div>
+        <div id="season-stamp" aria-hidden="true"></div>
+      </article>
+      <div id="haunts">
+        <h3><span>Where they hang out</span></h3>
+        <div class="waters" role="group" aria-label="Which water?"><button type="button" data-water="bay" aria-pressed="true">The bay</button><button type="button" data-water="coast" aria-pressed="false">The coast</button><button type="button" data-water="fresh" aria-pressed="false">Lakes and rivers</button></div>
+        <div class="haunt-chart"><div id="haunt-map"></div><div id="haunt-notes"></div></div>
+        <div class="haunt-foot"><label for="haunt-jump">Or pick from a list</label> <select id="haunt-jump"></select></div>
+        <p class="haunt-credit" id="haunt-credit">A rough guide, since fish go where they like. Counts from the Port of San Diego&rsquo;s <a href="https://pantheonstorage.blob.core.windows.net/environment/2022_Fisheries-Inventory-and-Utilization-of-San-Diego-Bay.pdf">fish surveys</a>. Eelgrass and depths: Naval Facilities Engineering Systems Command Southwest 2024, <a href="https://pantheonstorage.blob.core.windows.net/environment/2023-San-Diego-Bay-Eelgrass-Inventory-report.pdf">San Diego Bay 2023 Eelgrass Inventory</a>, prepared by Merkel &amp; Associates, Inc. Coast and piers &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+      </div>
+      <div id="marks" role="group" aria-label="Good to eat? Pick a mark to find its fish"></div>
+      <div id="fish"></div>
+    </div>
+    <div class="fish-end">
+    <p class="aside" id="fish-aside">Seasons are a rough guide from local fishing sources. Before you keep anything, check the current
+      <a href="https://wildlife.ca.gov/Fishing/Ocean/Regulations/Fishing-Map/Southern">size and bag limits</a>,
+      <a href="https://wildlife.ca.gov/Conservation/Marine/MPAs/Network/Southern-California">no-fishing areas</a> and
+      <a href="https://oehha.ca.gov/fish/advisories/san-diego-bay">which bay fish are safe to eat</a>.
+      See what the boats are catching at <a href="https://www.sandiegofishreports.com/">San Diego Fish Reports</a>.</p>
+    <div class="pinned" aria-hidden="true"><img src="art/fisherman.webp" alt="" width="560" height="794" loading="lazy"><i></i><i></i><i></i></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<footer>
+  <img class="voyage" src="art/frigate.webp" alt="" loading="lazy">
+  <div id="surf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="below" aria-hidden="true"><i class="shaft-light"></i><i class="shaft-light"></i><i class="shaft-light"></i><i class="shaft-light"></i></div>
+  <div id="sounding">
+    <div class="lead-line" aria-hidden="true"><svg viewBox="0 0 40 92"><path fill="none" stroke="#e6dcc3" stroke-width="3.5" d="M20 0V12"/><path fill="#23272a" stroke="#e6dcc3" stroke-width="2.5" d="M20 9c5 0 7 4 7 8 0 3-1 5-2 7 6 14 9 34 9 52 0 9-28 9-28 0 0-18 3-38 9-52-1-2-2-4-2-7 0-4 2-8 7-8Z"/><path fill="none" stroke="#e6dcc3" stroke-width="1.5" d="M25 30c4 14 5 30 5 44M22 30c3 14 3 32 3 47"/><circle cx="20" cy="17" r="2.6" fill="#0a0b0b"/></svg></div>
+    <div class="shallows">
+      <p>Heights are in feet from chart zero (MLLW). A minus tide drops below the depths printed on your chart.</p>
+      <p>Tides and water readings from <a href="https://tidesandcurrents.noaa.gov/stationhome.html?id=9410170">NOAA station 9410170</a>. Wind, swell and warnings from the <a href="https://www.weather.gov/sgx/">National Weather Service</a>.</p>
+      <p>The ratings are a planning aid with simple rules behind them. Check the official marine forecast and trust your own eyes. Not for navigation.</p>
+    </div>
+    <div id="descent">
+      <p class="fathom leather" style="--deep:4%"><b>By the mark, twain</b>12 feet down. Sailors measured the water by dropping a lead weight on a marked rope.</p>
+      <div class="oarfish" aria-hidden="true"><img src="art/oarfish.webp" alt="" width="1500" height="697" loading="lazy"><svg class="lid" viewBox="-24 -24 48 48" preserveAspectRatio="none"><ellipse rx="21" ry="21"/><path fill="none" stroke-width="1.6" d="M-19 -9H19M-20 -2H20M-13 -15H13"/><path fill="none" stroke-width="5" d="M-20 4Q0 19 20 4"/><path fill="none" stroke-width="2.4" d="M-14 11l-4 5M-5 14l-2 6M5 14l2 6M14 11l4 5"/></svg><b class="zzz"><i>Z</i><i>z</i><i>z</i></b></div>
+      <p class="fathom" style="--deep:27%"><b>By the deep, six</b>36 feet. One fathom is six feet.</p>
+      <p class="fathom knots" style="--deep:45%"><b>By the mark, twenty</b>120 feet, and the last of the light.</p>
+      <p class="fathom" style="--deep:58%"><b>No bottom with this line</b>That&rsquo;s all the rope they had.</p>
+      <div class="sea-devil" aria-hidden="true"><img class="dark" src="art/sea-devil.webp" alt="" width="1300" height="911" loading="lazy"><img class="lit" src="art/sea-devil.webp" alt="" width="1300" height="911" loading="lazy"><i></i><b class="zzz"><i>Z</i><i>z</i><i>z</i></b></div>
+      <div class="bubbling" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <figure id="locker">
+    <div class="davy" aria-hidden="true">
+      <img class="deep" src="art/davy-deep.webp" alt="" width="860" height="1116" loading="lazy">
+      <img src="art/davy-anchor.webp" alt="" width="1100" height="1427" loading="lazy">
+      <img src="art/davy-locker.webp" alt="" width="1100" height="1427" loading="lazy">
+      <div class="rocker">
+        <img src="art/davy-body.webp" alt="" width="1100" height="1427" loading="lazy">
+        <span class="cigar"><i></i><svg><use href="#smoke-puff"/></svg><svg><use href="#smoke-puff"/></svg><svg><use href="#smoke-puff"/></svg><svg><use href="#smoke-puff"/></svg></span>
+      </div>
+      <div class="gaper"><img src="art/davy-fish.webp" alt="" width="1100" height="1427" loading="lazy"><svg class="lid" viewBox="-24 -24 48 48" preserveAspectRatio="none"><ellipse rx="21" ry="21"/><path fill="none" stroke-width="1.6" d="M-19 -9H19M-20 -2H20M-13 -15H13"/><path fill="none" stroke-width="5" d="M-20 4Q0 19 20 4"/><path fill="none" stroke-width="2.4" d="M-14 11l-4 5M-5 14l-2 6M5 14l2 6M14 11l4 5"/></svg><b class="zzz"><i>Z</i><i>z</i><i>z</i></b></div>
+      <span class="air"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <p class="says"><svg viewBox="0 0 600 420" aria-hidden="true"><path d="M44 28C150 8 440 4 556 24C596 34 598 78 590 112C584 156 566 172 520 176C440 184 330 186 262 184C250 232 262 300 292 356C236 312 204 246 204 182C150 182 86 180 46 170C8 160 6 120 8 88C10 56 14 34 44 28Z"/><path class="inner" d="M52 40C160 22 430 18 548 36C582 44 584 78 578 108C572 144 558 160 518 164C400 176 150 174 54 160C22 152 20 118 20 90C22 62 26 46 52 40Z"/></svg><span>You&rsquo;ve reached<br>Davy Jones&rsquo; locker</span></p>
+    <figcaption>&ldquo;So long as they stick to them old charts, no fear o&rsquo; my locker bein&rsquo; empty!&rdquo;<br>Davy Jones in <cite>Punch</cite>, December 10, 1892</figcaption>
+  </figure>
+  <button type="button" id="surface"><svg aria-hidden="true" viewBox="0 0 64 64"><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M32 60V24M16 38l16-16 16 16"/><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M4 9q7-7 14 0t14 0 14 0 14 0"/></svg>Swim back up</button>
+  <p class="built">Website by Alexander deBeaubien</p>
+</footer>
+<script src="config.js"></script>
+<script src="fishes.js"></script>
+<script src="sky.js"></script>
+<script src="feeds.js"></script>
+<script src="ratings.js"></script>
+<script src="report.js"></script>
+<script src="app.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/leaflet-maplibre-gl.js"></script>
+<script src="coast.js"></script>
+<script src="depths.js"></script>
+<script src="basemap.js"></script>
+<script src="layers.js"></script>
+<script src="underlay.js"></script>
+<script src="map.js"></script>
+<script src="bedtime.js"></script>
+<script src="lighthouse.js"></script>
+<script src="topside.js"></script>
+<script src="critters.js"></script>
+<script src="beasts.js"></script>
+<script src="bodies.js"></script>
+<script src="swim.js"></script>
+<script src="waters.js"></script>
+<script src="bay.js"></script>
+<script src="shore.js"></script>
+<script src="lakes.js"></script>
+<script src="haunts.js"></script>
+<script src="plate.js"></script>
+<script src="rising.js"></script>
+</body>
+</html>
