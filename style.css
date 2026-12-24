@@ -438,7 +438,7 @@ tbody th span, .none { color: var(--dim); font-weight: 400; }
 .map-fresh + #haunt-notes .servings tbody th { white-space: nowrap; }
 #haunt-notes .places { line-height: 1.35; } .places span { display: inline-block; }
 #plate #haunt-notes .places button { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
-.shut { font-weight: 600; color: #8f1d0c; }
+p.shut { font-weight: 600; color: #8f1d0c; }
 #haunt-notes p + p { margin-top: .4rem; }
 .servings { width: 100%; border-collapse: collapse; margin: .8rem 0 .4rem; font-size: 1rem; line-height: 1.2; }
 .servings th { text-align: left; font-weight: 400; padding: .2rem .3rem .2rem 0; }
